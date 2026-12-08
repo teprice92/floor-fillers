@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Floor Fillers</title>
+<meta name="theme-color" content="#150a26">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#150a26;--bg2:#24103f;--card:#2a1748;--line:#47306d;--text:#fff;--mut:#bfa9e0;--acc:#ff3ea5;--acc2:#3ee8ff;--good:#7dffa1;--r:14px}
+html[data-theme="disco"]{--bg:#1b1405;--bg2:#2b2009;--card:#33270c;--line:#6b5420;--text:#fff7e0;--mut:#e3c98a;--acc:#ffc83e;--acc2:#ff7a3e}
+html[data-theme="bubblegum"]{--bg:#ffe6f3;--bg2:#ffd0e8;--card:#fff;--line:#f3a9cf;--text:#3a0d2a;--mut:#8f4a73;--acc:#ff2d95;--acc2:#7b4dff}
+html[data-theme="midnight"]{--bg:#05080f;--bg2:#0c1424;--card:#111c31;--line:#25365a;--text:#eaf2ff;--mut:#8ea6cc;--acc:#4d8dff;--acc2:#b44dff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:radial-gradient(120% 60% at 50% -10%,var(--bg2),var(--bg) 70%) fixed;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:.5em .8em}
+button:active{transform:scale(.97)}
+button.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:700;text-shadow:0 1px 2px #0005}
+button.ghost{background:transparent}
+button.sm{padding:.3em .55em;font-size:.88em}
+input[type=text],input[type=search],input[type=password],input[type=number],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.55em .7em;width:100%}
+label.chk{display:inline-flex;align-items:center;gap:.4em;cursor:pointer;user-select:none}
+.wrap{max-width:860px;margin:0 auto;padding:0 12px calc(90px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:1.25em;flex:1;white-space:nowrap;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;border-radius:0;padding:.7em 0 .6em;color:var(--mut);font-size:.85em}
+nav button b{display:block;font-size:1.4em;line-height:1.1}
+nav button.on{color:var(--text)}
+nav button.on b{filter:drop-shadow(0 0 6px var(--acc))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:12px 0}
+.mut{color:var(--mut)}
+.small{font-size:.85em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+h2{font-size:1.1em;margin:0 0 8px}
+.hidden{display:none!important}
+.badge{display:inline-block;font-size:.75em;padding:.1em .45em;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+/* set chip */
+.setbar{display:flex;gap:10px;align-items:center}
+.setbar .em{font-size:2em}
+/* reel */
+.reel{position:relative;height:186px;overflow:hidden;border-radius:var(--r);border:2px solid var(--line);background:linear-gradient(var(--bg),var(--bg2) 50%,var(--bg))}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:62px;z-index:2;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(var(--bg),transparent)}
+.reel::after{bottom:0;background:linear-gradient(transparent,var(--bg))}
+.reel .win{position:absolute;left:6px;right:6px;top:62px;height:62px;border-radius:10px;border:2px solid var(--acc);box-shadow:0 0 18px color-mix(in srgb,var(--acc) 60%,transparent),inset 0 0 18px color-mix(in srgb,var(--acc) 25%,transparent);z-index:3;pointer-events:none}
+.strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.strip div{height:62px;display:flex;flex-direction:column;justify-content:center;padding:0 18px;text-align:center}
+.strip div b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
+.strip div span{font-size:.8em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spin{width:100%;font-size:1.35em;padding:.65em;margin-top:10px;letter-spacing:.04em}
+/* now playing */
+.now h3{margin:0;font-size:1.2em}
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin:10px 0}
+.player iframe,.player>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.novid{border:1px dashed var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.fire{font-size:1.1em}
+/* lists */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.list li:last-child{border-bottom:0}
+.list .t{flex:1;min-width:0}
+.list .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.list .t span{display:block;font-size:.82em;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .acts{display:flex;gap:4px;flex-shrink:0}
+.list .acts button{padding:.3em .5em;min-width:2.2em}
+.on-fav{color:#ffd23e;border-color:#ffd23e}
+/* sets grid */
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.sets button{text-align:left;padding:10px;display:flex;flex-direction:column;gap:2px}
+.sets button .em{font-size:1.6em}
+.sets button.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+.modal>.box{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:860px;max-height:88vh;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{align-items:center}.modal>.box{border-radius:18px}}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card);border:1px solid var(--acc);padding:.6em 1em;border-radius:99px;z-index:60;box-shadow:0 6px 24px #0008;max-width:90vw;text-align:center}
+/* TV mode */
+body.tv header,body.tv nav,body.tv .notv{display:none!important}
+body.tv .wrap{max-width:none;padding:12px 16px}
+body.tv #tab-spin{display:grid!important;grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr);gap:16px;align-items:start}
+body.tv #nowCard{grid-column:1;grid-row:1 / span 3;margin:0}
+body.tv #spinCard,body.tv #queueCard,body.tv #tvBar{grid-column:2}
+body.tv #spinCard{margin:0}
+body.tv .now h3{font-size:1.6em}
+#tvBar{display:none}
+a{color:var(--acc2)}
+body.tv #tvBar{display:flex}
+@media(max-width:800px){body.tv #tab-spin{grid-template-columns:1fr}body.tv #nowCard,body.tv #spinCard,body.tv #queueCard,body.tv #tvBar{grid-column:1;grid-row:auto}}
+</style>
+</head>
+<body>
+<!--ARTIFACT-START-->
+<header>
+  <h1>🪩 Floor Fillers</h1>
+  <button class="sm" data-act="tv" title="Big screen layout for the TV">📺 TV</button>
+  <button class="sm" data-act="endNight">🏁 End night</button>
+</header>
+
+<div class="wrap">
+<!-- ============ SPIN ============ -->
+<section id="tab-spin">
+  <div class="card" id="tvBar" style="justify-content:space-between;align-items:center;gap:8px;margin:0">
+    <b>🪩 Floor Fillers</b>
+    <button class="sm" data-act="tv">Exit TV mode</button>
+  </div>
+
+  <div class="card" id="spinCard">
+    <div class="setbar">
+      <div class="em" id="setEm">🎤</div>
+      <div class="grow">
+        <div class="small mut">Tonight's set</div>
+        <b id="setName">Sing-Along Anthems</b>
+        <div class="small mut" id="setCount"></div>
+      </div>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+        <button class="sm" data-act="pickSet">Change set</button>
+        <button class="sm" data-act="spinSet">🎲 Spin a set</button>
+      </div>
+    </div>
+    <div class="row small" style="margin:10px 0">
+      <label class="chk"><input type="checkbox" id="optSing"> 🎤 Sing-alongs only</label>
+      <label class="chk"><input type="checkbox" id="optAuto"> 🔁 Keep it going</label>
+    </div>
+    <div class="reel" id="reel"><div class="strip" id="strip"></div><div class="win"></div></div>
+    <button class="pri spin" id="spinBtn" data-act="spin">SPIN 🪩</button>
+    <div class="small mut" style="margin-top:6px" id="autoHint">With 🔁 on, the next song plays by itself: the Up next list first, then a fresh spin.</div>
+  </div>
+
+  <div class="card now" id="nowCard">
+    <div id="nowEmpty" class="mut">Spin the reel, or tap ▶ on any song in Songs, to start the party.</div>
+    <div id="nowBox" class="hidden">
+      <div class="row" style="align-items:flex-start">
+        <div class="grow">
+          <h3 id="nowTitle"></h3>
+          <div class="mut" id="nowSub"></div>
+        </div>
+        <button class="fire" data-act="fire" title="This one's a floor filler">🔥 <span id="fireN">0</span></button>
+      </div>
+      <div class="player" id="playerBox"><div id="ytp"></div></div>
+      <div class="novid hidden" id="novid"></div>
+      <div class="row">
+        <button class="pri" data-act="next">⏭ Next</button>
+        <button data-act="setVideo">🔗 Change video</button>
+        <button data-act="openYT">▶ Open in YouTube</button>
+        <button class="ghost notv" data-act="queueAgain" title="Play it again later">↺ Again later</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="queueCard">
+    <div class="row"><h2 class="grow" style="margin:0">⏭ Up next <span class="mut small" id="qCount"></span></h2>
+      <button class="sm ghost notv" data-act="clearQueue">Clear</button></div>
+    <ul class="list" id="queueList"></ul>
+    <div class="small mut" id="queueEmpty">Add requests with ＋ in Songs. They play before the next spin.</div>
+  </div>
+
+  <div class="card notv">
+    <h2>🌙 Tonight <span class="mut small" id="tonightCount"></span></h2>
+    <ul class="list" id="tonightList"></ul>
+    <div class="small mut" id="tonightEmpty">Songs you play show up here.</div>
+  </div>
+</section>
+
+<!-- ============ SONGS ============ -->
+<section id="tab-songs" class="hidden">
+  <div class="card">
+    <input type="search" id="q" placeholder="Search songs or artists…" autocomplete="off">
+    <div class="row" style="margin-top:8px">
+      <select id="fSet" style="flex:1 1 170px;width:auto;min-width:0"></select>
+      <label class="chk small"><input type="checkbox" id="fSing"> 🎤 Sing-along</label>
+      <label class="chk small"><input type="checkbox" id="fFav"> ⭐ Favorites</label>
+    </div>
+    <div class="small mut" style="margin-top:6px" id="songCount"></div>
+  </div>
+  <div class="card" style="padding:4px 10px">
+    <ul class="list" id="songList"></ul>
+    <button class="hidden" id="moreBtn" data-act="more" style="width:100%;margin:8px 0">Show more</button>
+  </div>
+  <div class="card">
+    <h2>＋ Add a song</h2>
+    <div class="small mut" style="margin-bottom:8px">Missing something? Add it here. It stays on this phone and joins every set its tags fit.</div>
+    <div class="row">
+      <input type="text" id="nsT" placeholder="Song title" class="grow" style="width:auto">
+      <input type="text" id="nsA" placeholder="Artist" class="grow" style="width:auto">
+      <input type="number" id="nsY" placeholder="Year" style="width:6.5em" inputmode="numeric">
+    </div>
+    <input type="text" id="nsL" placeholder="YouTube link (optional)" style="margin-top:8px">
+    <div class="row small" style="margin-top:8px" id="nsTags"></div>
+    <button class="pri" data-act="addSong" style="margin-top:10px">Add song</button>
+  </div>
+  <div class="card">
+    <h2>🗂 Your sets</h2>
+    <div class="small mut" style="margin-bottom:8px">Make your own set, then add songs to it with ⋯ on any song.</div>
+    <ul class="list" id="mySetList"></ul>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="nsetEm" placeholder="🎉" style="width:3.5em;text-align:center">
+      <input type="text" id="nsetName" placeholder="Set name, like Bachelorette Bangers" class="grow" style="width:auto">
+      <button data-act="addSet">Create</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section id="tab-hist" class="hidden">
+  <div class="card">
+    <h2>🏆 All-time floor fillers</h2>
+    <ul class="list" id="topList"></ul>
+    <div class="small mut" id="topEmpty">Play some songs and end a night to see your top tracks.</div>
+  </div>
+  <div class="card">
+    <h2>📜 Past nights</h2>
+    <ul class="list" id="pastList"></ul>
+    <div class="small mut" id="pastEmpty">No past nights yet. Tap 🏁 End night to save one.</div>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="tab-set" class="hidden">
+  <div class="card">
+    <h2>▶ YouTube videos</h2>
+    <p class="small mut" style="margin-top:0">Each song needs its YouTube video once. Paste a link on a song (🔗), or add a free YouTube API key and the app finds the official video by itself. The key stays on this device and is never shared or backed up.</p>
+    <input type="password" id="ytKey" placeholder="YouTube Data API key (optional)" autocomplete="off">
+    <div class="row" style="margin-top:8px">
+      <button data-act="saveKey">Save key</button>
+      <button class="ghost" data-act="testKey">Test it</button>
+      <span class="small mut" id="keyMsg"></span>
+    </div>
+    <details class="small mut" style="margin-top:8px"><summary>How to get a free key</summary>
+      <ol>
+        <li>Go to console.cloud.google.com and sign in with any Google account.</li>
+        <li>Create a project (any name).</li>
+        <li>Under APIs &amp; Services → Library, search for <b>YouTube Data API v3</b> and click Enable.</li>
+        <li>Under APIs &amp; Services → Credentials, click Create credentials → API key, and copy it here.</li>
+        <li>Optional: restrict the key to the YouTube Data API v3 and to this site's address.</li>
+      </ol>
+      The free allowance covers about 100 searches a day. The app saves every video it finds, so each song only uses one search, once.
+    </details>
+    <div class="row" style="margin-top:10px">
+      <button data-act="prefetch">🔎 Find videos for tonight's set</button>
+      <span class="small mut" id="prefetchMsg"></span>
+    </div>
+    <div class="small mut" style="margin-top:6px" id="vidStats"></div>
+  </div>
+  <div class="card">
+    <h2>🎨 Look</h2>
+    <select id="themeSel">
+      <option value="neon">Neon nightclub</option>
+      <option value="disco">Disco gold</option>
+      <option value="bubblegum">Bubblegum pop</option>
+      <option value="midnight">Midnight blue</option>
+    </select>
+  </div>
+  <div class="card">
+    <h2>💾 Backup</h2>
+    <p class="small mut" style="margin-top:0">Saves your video links, added songs, sets, favorites, and past nights to a file.</p>
+    <div class="row">
+      <button data-act="export">Download backup</button>
+      <button data-act="import">Restore from file</button>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+    </div>
+  </div>
+  <div class="card small mut">
+    <b>Playing on the TV</b><br>
+    Open this page in the Xbox's Microsoft Edge browser and tap 📺 TV for the big-screen layout. On Android, Chrome's ⋮ menu → Cast… can send the tab to a Chromecast. If a video won't play here, ▶ Open in YouTube plays it in the YouTube app.
+  </div>
+</section>
+</div>
+
+<nav>
+  <button data-tab="spin" class="on"><b>🪩</b>Spin</button>
+  <button data-tab="songs"><b>🎵</b>Songs</button>
+  <button data-tab="hist"><b>📜</b>History</button>
+  <button data-tab="set"><b>⚙️</b>Settings</button>
+</nav>
+
+<script src="songs.js"></script>
+<script>
+"use strict";
+// ================= helpers =================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const catKey=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"");
+const songKey=(t,a)=>catKey(t)+"|"+catKey(String(a||"").split(/ feat\.| ft\.| featuring /i)[0]);
+const rnd=n=>Math.floor(Math.random()*n);
+function toast(msg,ms=2600){const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
+
+// ================= state =================
+const LS="ff.state";
+function newNight(){return{id:"n"+Date.now().toString(36),started:Date.now(),played:[],queue:[],now:null}}
+function loadState(){
+  let s={};try{s=JSON.parse(localStorage.getItem(LS))||{}}catch(e){s={}}
+  // default every field, so old saves keep working
+  s.v=1;
+  s.vids=s.vids&&typeof s.vids==="object"?s.vids:{};
+  s.mine=Array.isArray(s.mine)?s.mine:[];
+  s.favs=s.favs&&typeof s.favs==="object"?s.favs:{};
+  s.mySets=Array.isArray(s.mySets)?s.mySets:[];
+  s.archive=Array.isArray(s.archive)?s.archive:[];
+  s.set=s.set||"sing";
+  s.theme=s.theme||"neon";
+  if(typeof s.auto!=="boolean")s.auto=true;
+  if(typeof s.singOnly!=="boolean")s.singOnly=false;
+  s.night=s.night&&typeof s.night==="object"?s.night:newNight();
+  const n=s.night;n.played=Array.isArray(n.played)?n.played:[];n.queue=Array.isArray(n.queue)?n.queue:[];n.id=n.id||"n"+Date.now().toString(36);n.started=n.started||Date.now();
+  return s;
+}
+let S=loadState();
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast("Couldn't save: storage is full")}}
+
+// ================= songs =================
+const TAGS=[["s","🎤 Sing-along"],["slow","🕯️ Slow"],["diva","👑 Diva"],["bg","👯 Boy band / girl group"],["pp","🎸 Pop-punk"],["rock","🤘 Rock"],["disco","🪩 Disco / funk"],["dance","🔊 Club"],["latin","🌶️ Latin"],["hh","🧢 Hip-hop / R&B"],["country","🤠 Country"],["line","🕺 Line dance"],["xmas","🎄 Holiday"]];
+let ALL=[],BYKEY={};
+function buildSongs(){
+  ALL=[];BYKEY={};
+  const add=(t,a,y,f,mine)=>{const k=songKey(t,a);if(BYKEY[k])return;const o={t,a,y:+y||0,f:new Set(String(f||"").split(/\s+/).filter(Boolean)),k,mine:!!mine};ALL.push(o);BYKEY[k]=o};
+  for(const m of S.mine)add(m.t,m.a,m.y,m.f,true);
+  for(const [t,a,y,f] of SONGS)add(t,a,y,f,false);
+  ALL.sort((x,y)=>x.t.localeCompare(y.t,undefined,{sensitivity:"base"}));
+}
+const has=(s,f)=>s.f.has(f);
+const dec=(s,a,b)=>s.y>=a&&s.y<=b;
+const SETS=[
+ {id:"sing",em:"🎤",name:"Sing-Along Anthems",d:"Everybody knows the words",t:s=>has(s,"s")&&!has(s,"xmas")},
+ {id:"princess",em:"💖",name:"2000s Pop Princesses",d:"Britney, Christina, Beyoncé and friends",t:s=>has(s,"diva")&&dec(s,1998,2012)&&!has(s,"xmas")&&!has(s,"slow")},
+ {id:"bg",em:"👯",name:"Boy Bands & Girl Groups",d:"Choreography mandatory",t:s=>has(s,"bg")},
+ {id:"b10",em:"💥",name:"2010s Bangers",d:"Peak party playlist era",t:s=>dec(s,2010,2019)&&!has(s,"slow")&&!has(s,"xmas")},
+ {id:"tt",em:"📱",name:"TikTok Era",d:"2019 on, plus the old songs TikTok brought back",t:s=>(s.y>=2019||has(s,"tt"))&&!has(s,"xmas")},
+ {id:"diva",em:"👑",name:"Divas",d:"Big voices, bigger notes",t:s=>has(s,"diva")&&!has(s,"xmas")},
+ {id:"disco",em:"🪩",name:"Disco Fever",d:"Disco, funk and the songs that brought it back",t:s=>has(s,"disco")},
+ {id:"pp",em:"🎸",name:"Pop-Punk Screamers",d:"Scream every word",t:s=>has(s,"pp")},
+ {id:"club",em:"🔊",name:"Club Bangers",d:"Dance and EDM",t:s=>has(s,"dance")&&!has(s,"xmas")},
+ {id:"latin",em:"🌶️",name:"Latin Heat",d:"Reggaeton, Latin pop and more",t:s=>has(s,"latin")&&!has(s,"xmas")},
+ {id:"hh",em:"🧢",name:"Hip-Hop & R&B Throwbacks",d:"Before 2012",t:s=>has(s,"hh")&&s.y<2012},
+ {id:"line",em:"🕺",name:"Line Dances",d:"Everyone on the floor",t:s=>has(s,"line")},
+ {id:"country",em:"🤠",name:"Country Hoedown",d:"Boots on",t:s=>has(s,"country")},
+ {id:"d80",em:"📼",name:"80s Night",d:"1980–1989",t:s=>dec(s,1980,1989)},
+ {id:"d90",em:"💾",name:"90s Night",d:"1990–1999",t:s=>dec(s,1990,1999)&&!has(s,"xmas")},
+ {id:"d00",em:"💿",name:"2000s Night",d:"2000–2009",t:s=>dec(s,2000,2009)},
+ {id:"old",em:"🎙️",name:"Throwback Classics",d:"Before 1980",t:s=>s.y>0&&s.y<1980&&!has(s,"xmas")},
+ {id:"slow",em:"🕯️",name:"Slow Jams & Cooldown",d:"Catch your breath",t:s=>has(s,"slow")&&!has(s,"xmas")},
+ {id:"xmas",em:"🎄",name:"Holiday Party",d:"Festive floor fillers",t:s=>has(s,"xmas")},
+ {id:"fav",em:"⭐",name:"Our Favorites",d:"Everything you've starred",t:s=>!!S.favs[s.k]},
+ {id:"all",em:"🎲",name:"Everything",d:"The whole list (no holiday songs)",t:s=>!has(s,"xmas")},
+];
+function allSets(){return SETS.concat(S.mySets.map(m=>({id:m.id,em:m.em||"🗂",name:m.name,d:"Your set",mine:true,t:s=>m.keys.includes(s.k)})))}
+function getSet(id){return allSets().find(x=>x.id===id)||SETS[0]}
+function setSongs(id,singOnly){const st=getSet(id);return ALL.filter(s=>st.t(s)&&(!singOnly||has(s,"s")))}
+function playedSet(){return new Set(S.night.played.map(p=>p.k))}
+function spinPool(){
+  const base=setSongs(S.set,S.singOnly);const pl=playedSet();
+  const fresh=base.filter(s=>!pl.has(s.k)&&s.k!==S.night.now);
+  return fresh.length?fresh:base;
+}
+const sub=s=>esc(s.a)+(s.y?" · "+s.y:"");
+const badges=s=>(has(s,"s")?" 🎤":"")+(S.favs[s.k]?" ⭐":"");
+
+// ================= video links =================
+function vidOf(k){const v=S.vids[k];if(!v)return null;if(typeof v==="string")return{id:v,alts:[]};return v}
+function parseYT(txt){
+  txt=String(txt||"").trim();if(!txt)return null;
+  if(/^[\w-]{11}$/.test(txt))return txt;
+  try{const u=new URL(txt.startsWith("http")?txt:"https://"+txt);
+    const h=u.hostname.replace(/^www\.|^m\.|^music\./,"");
+    if(h==="youtu.be")return(u.pathname.slice(1).match(/^[\w-]{11}/)||[])[0]||null;
+    if(h.endsWith("youtube.com")||h.endsWith("youtube-nocookie.com")){
+      const v=u.searchParams.get("v");if(v&&/^[\w-]{11}$/.test(v))return v;
+      const m=u.pathname.match(/\/(?:embed|shorts|live|v)\/([\w-]{11})/);if(m)return m[1];
+    }
+  }catch(e){}
+  return null;
+}
+const ytKey=()=>localStorage.getItem("ff.ytKey")||"";
+const ytSearchUrl=s=>"https://www.youtube.com/results?search_query="+encodeURIComponent(s.a+" "+s.t+" official video");
+function useCount(add){const d=new Date().toISOString().slice(0,10);let u={};try{u=JSON.parse(localStorage.getItem("ff.ytUse"))||{}}catch(e){}if(u.d!==d)u={d,n:0};if(add){u.n+=add;localStorage.setItem("ff.ytUse",JSON.stringify(u))}return u.n}
+async function ytSearch(s){
+  const key=ytKey();if(!key)return null;
+  const q=s.a.split(/ feat\.| ft\./i)[0]+" "+s.t+" official video";
+  const u="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=5&q="+encodeURIComponent(q)+"&key="+encodeURIComponent(key);
+  useCount(1);
+  const r=await fetch(u);const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error){throw new Error((j.error&&j.error.message)||("YouTube said "+r.status))}
+  return(j.items||[]).map(i=>i.id&&i.id.videoId).filter(Boolean);
+}
+async function findVideo(s){
+  const ids=await ytSearch(s);
+  if(!ids||!ids.length)return null;
+  S.vids[s.k]={id:ids[0],alts:ids.slice(1),src:"search"};save();return S.vids[s.k];
+}
+
+// ================= YouTube player =================
+let YTP=null,ytReady=null,playerOk=false,curId=null,errTried=0;
+function loadYT(){
+  if(ytReady)return ytReady;
+  ytReady=new Promise(res=>{
+    const prev=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=()=>{prev&&prev();res(true)};
+    const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";
+    sc.onerror=()=>{ytReady=null;res(false)};document.head.appendChild(sc);
+    setTimeout(()=>res(!!(window.YT&&YT.Player)),12000);
+  });
+  return ytReady;
+}
+async function playId(id){
+  curId=id;
+  const ok=await loadYT();
+  if(!ok||!window.YT||!YT.Player){showNoVid("offline");return}
+  $("#playerBox").classList.remove("hidden");
+  if(!YTP){
+    YTP=new YT.Player("ytp",{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1},
+      events:{onReady:e=>{playerOk=true;if(curId)e.target.loadVideoById(curId)},onStateChange:onYTState,onError:onYTErr}});
+  }else if(playerOk){YTP.loadVideoById(id)}
+}
+function stopVideo(){try{YTP&&playerOk&&YTP.stopVideo()}catch(e){}}
+function onYTState(e){
+  if(e.data===1){markPlayed(S.night.now);wake(true)}
+  if(e.data===0){wake(false);if(S.auto)next(true)}
+}
+function onYTErr(e){
+  const s=BYKEY[S.night.now];if(!s)return;
+  const v=vidOf(s.k);
+  // 101/150: the owner blocked embedding; 100: removed; 2: bad id
+  if(v&&v.alts&&v.alts.length&&errTried<3){errTried++;const id=v.alts.shift();S.vids[s.k]={id,alts:v.alts,src:v.src};save();toast("That video won't play here. Trying another…");playId(id);return}
+  showNoVid(e.data===101||e.data===150?"blocked":"broken");
+}
+let wakeLock=null;
+async function wake(on){try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>wakeLock=null)}else if(!on&&wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
+
+// ================= playing songs =================
+function markPlayed(k){
+  if(!k)return;const n=S.night;const last=n.played[n.played.length-1];
+  if(last&&last.k===k&&last.live)return;
+  n.played.forEach(p=>delete p.live);
+  n.played.push({k,at:Date.now(),fire:0,live:true});save();renderTonight();renderFire();
+}
+async function playSong(k,{fromSpin}={}){
+  const s=BYKEY[k];if(!s)return;
+  errTried=0;S.night.now=k;S.night.played.forEach(p=>delete p.live);save();
+  renderNow();
+  let v=vidOf(k);
+  if(!v&&ytKey()){
+    showNoVid("searching");
+    try{v=await findVideo(s)}catch(e){showNoVid("keyErr",e.message);return}
+    if(S.night.now!==k)return;
+  }
+  if(v){$("#novid").classList.add("hidden");playId(v.id)}
+  else{stopVideo();showNoVid("none")}
+}
+function showNoVid(kind,msg){
+  const s=BYKEY[S.night.now];if(!s)return;
+  const box=$("#novid");box.classList.remove("hidden");
+  const searching=kind==="searching";
+  stopVideo();$("#playerBox").classList.add("hidden");
+  const head={searching:"🔎 Finding the video…",none:"No video saved for this song yet.",blocked:"This video's owner doesn't let it play inside other apps.",broken:"That video isn't available any more.",keyErr:"YouTube search didn't work: "+esc(msg||""),offline:"Couldn't load the YouTube player. Check the connection."}[kind]||"";
+  box.innerHTML=searching?`<b>${head}</b>`:
+   `<b>${head}</b>
+    <div class="small mut" style="margin:6px 0">Paste the song's YouTube link and the app remembers it. Or play it straight from YouTube.</div>
+    <div class="row"><input type="text" id="pasteLink" placeholder="Paste a YouTube link" class="grow" style="width:auto"><button class="pri" data-act="pasteSave">Save &amp; play</button></div>
+    <div class="row" style="margin-top:8px">
+      <button data-act="findYT" data-k="${esc(s.k)}">🔎 Find on YouTube</button>
+      ${ytKey()&&kind!=="keyErr"?'<button data-act="searchAgain">Search again</button>':""}
+      <button data-act="markDone">✔ We played it</button>
+    </div>`;
+}
+function next(auto){
+  const n=S.night;
+  const live=n.played.find(p=>p.live);if(live)delete live.live;
+  if(n.queue.length){const k=n.queue.shift();save();renderQueue();playSong(k);return}
+  spin(true);
+}
+
+// ================= reel =================
+let spinning=false;
+const ROW=62;
+function fillStrip(items,landIdx){
+  const st=$("#strip");
+  st.style.transition="none";
+  st.innerHTML=items.map(i=>`<div><b>${esc(i.b)}</b><span>${esc(i.s)}</span></div>`).join("");
+  return st;
+}
+function idleReel(){
+  if(spinning)return;
+  const pool=spinPool();const cur=BYKEY[S.night.now];
+  const pick=[];for(let i=0;i<3;i++){const s=pool[rnd(pool.length)];if(s)pick.push(s)}
+  if(cur)pick[1]=cur;
+  const st=fillStrip(pick.map(s=>({b:s.t,s:s.a})));st.style.transform="translateY(0)";
+}
+function runReel(items,target,dur=3800){
+  return new Promise(res=>{
+    const seq=[];const N=34;
+    for(let i=0;i<N;i++)seq.push(items[rnd(items.length)]);
+    seq.push(target);seq.push(items[rnd(items.length)]);
+    const st=fillStrip(seq);
+    st.style.transform="translateY(0)";void st.offsetHeight;
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    st.style.transition=`transform ${reduce?300:dur}ms cubic-bezier(.12,.75,.15,1)`;
+    st.style.transform=`translateY(${-(N-1)*ROW}px)`;
+    setTimeout(res,(reduce?300:dur)+80);
+  });
+}
+async function spin(auto){
+  if(spinning)return;
+  const pool=spinPool();
+  if(!pool.length){toast("This set has no songs. Pick another set.");return}
+  spinning=true;$("#spinBtn").disabled=true;
+  const target=pool[rnd(pool.length)];
+  const items=pool.length>1?pool:[target];
+  await runReel(items.map(s=>({b:s.t,s:s.a})),{b:target.t,s:target.a});
+  spinning=false;$("#spinBtn").disabled=false;
+  if(navigator.vibrate)navigator.vibrate(30);
+  playSong(target.k,{fromSpin:true});
+}
+async function spinSet(){
+  if(spinning)return;
+  const sets=allSets().filter(x=>x.id!=="all"&&x.id!=="xmas"&&setSongs(x.id,S.singOnly).length>=3);
+  const target=sets[rnd(sets.length)];
+  spinning=true;$("#spinBtn").disabled=true;
+  await runReel(sets.map(x=>({b:x.em+" "+x.name,s:x.d})),{b:target.em+" "+target.name,s:target.d},3000);
+  spinning=false;$("#spinBtn").disabled=false;
+  S.set=target.id;save();renderSet();toast(target.em+" Next set: "+target.name);
+}
+
+// ================= render: spin tab =================
+function renderSet(){
+  const st=getSet(S.set);
+  $("#setEm").textContent=st.em;$("#setName").textContent=st.name;
+  const all=setSongs(S.set,S.singOnly);const pl=playedSet();
+  const left=all.filter(s=>!pl.has(s.k)).length;
+  $("#setCount").textContent=`${all.length} songs${all.length!==left?` · ${left} not played tonight`:""}`;
+  $("#optSing").checked=S.singOnly;$("#optAuto").checked=S.auto;
+  if(!spinning)idleReel();
+}
+function renderNow(){
+  const s=BYKEY[S.night.now];
+  $("#nowEmpty").classList.toggle("hidden",!!s);$("#nowBox").classList.toggle("hidden",!s);
+  if(!s)return;
+  $("#nowTitle").textContent=s.t;
+  $("#nowSub").innerHTML=sub(s)+badges(s);
+  renderFire();
+}
+function renderFire(){
+  const live=S.night.played.find(p=>p.live&&p.k===S.night.now);
+  $("#fireN").textContent=live?live.fire:0;
+}
+function renderQueue(){
+  const q=S.night.queue;
+  $("#qCount").textContent=q.length?`(${q.length})`:"";
+  $("#queueEmpty").classList.toggle("hidden",q.length>0);
+  $("#queueList").innerHTML=q.map((k,i)=>{const s=BYKEY[k];if(!s)return"";return`<li><div class="t"><b>${esc(s.t)}</b><span>${sub(s)}${badges(s)}</span></div>
+   <div class="acts"><button data-act="qPlay" data-i="${i}" title="Play now">▶</button>${i?`<button class="notv" data-act="qUp" data-i="${i}" title="Move up">↑</button>`:""}<button data-act="qDel" data-i="${i}" title="Remove">✕</button></div></li>`}).join("");
+}
+function renderTonight(){
+  const p=S.night.played;
+  $("#tonightCount").textContent=p.length?`(${p.length})`:"";
+  $("#tonightEmpty").classList.toggle("hidden",p.length>0);
+  $("#tonightList").innerHTML=p.slice().reverse().map(x=>{const s=BYKEY[x.k];const t=new Date(x.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    return`<li><div class="t"><b>${esc(s?s.t:x.k)}</b><span>${s?sub(s):""} · ${t}</span></div>${x.fire?`<span>🔥${x.fire}</span>`:""}</li>`}).join("");
+}
+
+// ================= render: songs tab =================
+let shown=150;
+function songRow(s){
+  const v=vidOf(s.k);
+  return`<li><div class="t"><b>${esc(s.t)}${has(s,"s")?" 🎤":""}</b><span>${sub(s)}${v?" · 🔗":""}${s.mine?" · added by you":""}</span></div>
+  <div class="acts"><button data-act="play" data-k="${esc(s.k)}" title="Play now">▶</button><button data-act="queue" data-k="${esc(s.k)}" title="Add to Up next">＋</button><button data-act="fav" data-k="${esc(s.k)}" class="${S.favs[s.k]?"on-fav":""}" title="Favorite">⭐</button><button data-act="more1" data-k="${esc(s.k)}" title="More">⋯</button></div></li>`;
+}
+function filteredSongs(){
+  const q=catKey($("#q").value);const fs=$("#fSet").value;const sing=$("#fSing").checked,fav=$("#fFav").checked;
+  const st=fs?getSet(fs):null;
+  return ALL.filter(s=>(!st||st.t(s))&&(!sing||has(s,"s"))&&(!fav||S.favs[s.k])&&(!q||catKey(s.t+" "+s.a).includes(q)));
+}
+function renderSongs(){
+  const sel=$("#fSet");const cur=sel.value;
+  sel.innerHTML=`<option value="">All songs</option>`+allSets().filter(x=>x.id!=="all").map(x=>`<option value="${x.id}">${x.em} ${esc(x.name)}</option>`).join("");
+  sel.value=allSets().some(x=>x.id===cur)?cur:"";
+  const list=filteredSongs();
+  $("#songCount").textContent=`${list.length} song${list.length===1?"":"s"}${list.length===ALL.length?" in the list":""}. The built-in list is well-known songs entered by hand, so it isn't every song. Add your own below.`;
+  $("#songList").innerHTML=list.slice(0,shown).map(songRow).join("")||`<li class="mut">No songs match.</li>`;
+  $("#moreBtn").classList.toggle("hidden",list.length<=shown);
+  $("#nsTags").innerHTML=TAGS.map(([f,l])=>`<label class="chk"><input type="checkbox" value="${f}"> ${l}</label>`).join("");
+  $("#mySetList").innerHTML=S.mySets.map(m=>`<li><div class="t"><b>${esc(m.em||"🗂")} ${esc(m.name)}</b><span>${m.keys.length} songs</span></div><div class="acts"><button data-act="useSet" data-id="${m.id}">Play this set</button><button data-act="delSet" data-id="${m.id}">✕</button></div></li>`).join("")||`<li class="mut small">No sets of your own yet.</li>`;
+}
+function refreshRow(k){
+  const s=BYKEY[k];if(!s)return;
+  document.querySelectorAll(`#songList button[data-act="fav"][data-k="${CSS.escape(k)}"]`).forEach(b=>b.classList.toggle("on-fav",!!S.favs[k]));
+}
+
+// ================= render: history =================
+function renderHist(){
+  const nights=S.archive.slice().reverse();
+  $("#pastEmpty").classList.toggle("hidden",nights.length>0);
+  $("#pastList").innerHTML=nights.map(n=>{const d=new Date(n.started).toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+    const top=n.played.slice().sort((a,b)=>b.fire-a.fire)[0];const ts=top&&top.fire&&BYKEY[top.k];
+    return`<li style="flex-direction:column;align-items:stretch"><details><summary><b>${d}</b> <span class="mut small">· ${n.played.length} song${n.played.length===1?"":"s"}${ts?` · 🔥 ${esc(ts.t)}`:""}</span></summary>
+     <ol class="small" style="margin:6px 0 0;padding-left:1.4em">${n.played.map(p=>{const s=BYKEY[p.k];return`<li style="display:list-item;border:0;padding:2px 0">${esc(s?s.t:p.k)}${s?` <span class="mut">– ${esc(s.a)}</span>`:""}${p.fire?` 🔥${p.fire}`:""}</li>`}).join("")}</ol>
+     <button class="sm ghost" data-act="delNight" data-id="${n.id}" style="margin-top:6px">Delete this night</button></details></li>`}).join("");
+  const tally={};
+  for(const n of S.archive.concat([S.night]))for(const p of n.played){const t=tally[p.k]||(tally[p.k]={k:p.k,n:0,f:0});t.n++;t.f+=p.fire||0}
+  const top=Object.values(tally).filter(t=>BYKEY[t.k]).sort((a,b)=>b.f-a.f||b.n-a.n).slice(0,10);
+  $("#topEmpty").classList.toggle("hidden",top.length>0);
+  $("#topList").innerHTML=top.map((t,i)=>{const s=BYKEY[t.k];return`<li><b style="width:1.6em">${i+1}</b><div class="t"><b>${esc(s.t)}</b><span>${sub(s)}</span></div><span class="small mut">${t.n}× ${t.f?"· 🔥"+t.f:""}</span></li>`}).join("");
+}
+
+// ================= render: settings =================
+function renderSettings(){
+  $("#ytKey").value=ytKey();
+  $("#themeSel").value=S.theme;
+  const nv=Object.keys(S.vids).length;
+  $("#vidStats").textContent=`${nv} song${nv===1?" has":"s have"} a saved video.${ytKey()?` Searches used today: ${useCount(0)} of about 100.`:""}`;
+}
+
+// ================= modals =================
+function modal(html){
+  const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="box">${html}</div>`;
+  m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close]"))m.remove()});
+  document.body.appendChild(m);return m;
+}
+function pickSetModal(){
+  const m=modal(`<div class="row"><h2 class="grow" style="margin:0">Choose tonight's set</h2><button class="sm" data-close>Done</button></div>
+   <div class="sets" style="margin-top:10px">${allSets().map(x=>{const n=setSongs(x.id,S.singOnly).length;return`<button data-set="${x.id}" class="${x.id===S.set?"cur":""}" ${n?"":"disabled"}><span class="em">${x.em}</span><b>${esc(x.name)}</b><span class="small mut">${n} songs · ${esc(x.d)}</span></button>`}).join("")}</div>`);
+  m.addEventListener("click",e=>{const b=e.target.closest("[data-set]");if(!b)return;S.set=b.dataset.set;save();renderSet();m.remove()});
+}
+function videoModal(k){
+  const s=BYKEY[k];if(!s)return;const v=vidOf(k);
+  const m=modal(`<h2>🔗 Video for “${esc(s.t)}”</h2>
+   <div class="small mut">${sub(s)}${v?` · saved video: <a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">youtu.be/${esc(v.id)}</a>`:" · no video saved yet"}</div>
+   <input type="text" id="mLink" placeholder="Paste a YouTube link" style="margin-top:10px">
+   <div class="row" style="margin-top:8px">
+     <button class="pri" data-m="save">Save</button>
+     <button data-act="findYT" data-k="${esc(k)}">🔎 Find on YouTube</button>
+     ${ytKey()?'<button data-m="search">Search with my key</button>':""}
+     ${v?'<button data-m="clear" class="ghost">Remove link</button>':""}
+     <button data-close class="ghost">Cancel</button>
+   </div><div class="small mut" id="mMsg" style="margin-top:6px"></div>`);
+  m.addEventListener("click",async e=>{
+    const b=e.target.closest("[data-m]");if(!b)return;
+    if(b.dataset.m==="save"){const id=parseYT(m.querySelector("#mLink").value);if(!id){m.querySelector("#mMsg").textContent="That doesn't look like a YouTube link.";return}
+      S.vids[k]={id,alts:[],src:"paste"};save();m.remove();toast("Saved");afterVidChange(k)}
+    if(b.dataset.m==="clear"){delete S.vids[k];save();m.remove();afterVidChange(k)}
+    if(b.dataset.m==="search"){m.querySelector("#mMsg").textContent="Searching…";try{const r=await findVideo(s);m.remove();toast(r?"Found a video":"No embeddable video found");afterVidChange(k)}catch(err){m.querySelector("#mMsg").textContent=err.message}}
+  });
+}
+function afterVidChange(k){if(S.night.now===k){const v=vidOf(k);if(v){$("#novid").classList.add("hidden");playId(v.id)}else showNoVid("none")}if(!$("#tab-songs").classList.contains("hidden"))renderSongs()}
+function moreModal(k){
+  const s=BYKEY[k];if(!s)return;
+  const m=modal(`<h2>${esc(s.t)}</h2><div class="small mut" style="margin-bottom:10px">${sub(s)}</div>
+   <div class="row" style="flex-direction:column;align-items:stretch">
+    <button data-m="vid">🔗 Set the YouTube video</button>
+    ${S.mySets.map(x=>`<button data-m="toset" data-id="${x.id}">${x.keys.includes(k)?"✓ In":"🗂 Add to"} ${esc(x.em||"🗂")} ${esc(x.name)}</button>`).join("")}
+    ${s.mine?'<button data-m="del">🗑 Delete this song</button>':""}
+    <button data-close class="ghost">Close</button></div>`);
+  m.addEventListener("click",e=>{
+    const b=e.target.closest("[data-m]");if(!b)return;
+    if(b.dataset.m==="vid"){m.remove();videoModal(k)}
+    if(b.dataset.m==="toset"){const st=S.mySets.find(x=>x.id===b.dataset.id);if(!st)return;const i=st.keys.indexOf(k);if(i>=0)st.keys.splice(i,1);else st.keys.push(k);save();m.remove();toast(i>=0?"Removed from "+st.name:"Added to "+st.name);renderSongs();renderSet()}
+    if(b.dataset.m==="del"){S.mine=S.mine.filter(x=>songKey(x.t,x.a)!==k);save();buildSongs();m.remove();renderSongs();renderSet()}
+  });
+}
+
+// ================= actions =================
+function showTab(t){
+  for(const id of["spin","songs","hist","set"])$("#tab-"+id).classList.toggle("hidden",id!==t);
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  if(t==="songs")renderSongs();if(t==="hist")renderHist();if(t==="set")renderSettings();if(t==="spin")renderSet();
+  window.scrollTo(0,0);
+}
+function endNight(){
+  const n=S.night;
+  if(!n.played.length&&!n.queue.length){toast("Nothing played yet tonight");return}
+  const m=modal(`<h2>🏁 End the night?</h2><p class="mut">Saves tonight's ${n.played.length} song${n.played.length===1?"":"s"} to History and starts a fresh night.</p>
+    <div class="row"><button class="pri" data-m="end">End night</button><button data-close>Not yet</button></div>`);
+  m.addEventListener("click",e=>{if(!e.target.closest('[data-m="end"]'))return;
+    n.played.forEach(p=>delete p.live);
+    if(n.played.length)S.archive.push({id:n.id,started:n.started,played:n.played});
+    S.night=newNight();save();stopVideo();m.remove();renderAll();toast("Night saved 🌙");});
+}
+document.addEventListener("click",async e=>{
+  const tab=e.target.closest("nav [data-tab]");if(tab){showTab(tab.dataset.tab);return}
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const k=b.dataset.k,i=+b.dataset.i,a=b.dataset.act;
+  switch(a){
+    case"spin":spin();break;
+    case"spinSet":spinSet();break;
+    case"pickSet":pickSetModal();break;
+    case"next":next(false);break;
+    case"tv":document.body.classList.toggle("tv");if(document.body.classList.contains("tv")){showTab("spin");document.documentElement.requestFullscreen?.().catch(()=>{})}else document.fullscreenElement&&document.exitFullscreen?.();break;
+    case"endNight":endNight();break;
+    case"fire":{const live=S.night.played.find(p=>p.live&&p.k===S.night.now);if(!live){markPlayed(S.night.now)}const l2=S.night.played.find(p=>p.live);if(l2){l2.fire++;save();renderFire();renderTonight()}b.animate?.([{transform:"scale(1.4)"},{transform:"scale(1)"}],{duration:250});break}
+    case"setVideo":S.night.now&&videoModal(S.night.now);break;
+    case"openYT":{const s=BYKEY[S.night.now];if(!s)break;const v=vidOf(s.k);stopVideo();window.open(v?"https://www.youtube.com/watch?v="+v.id:ytSearchUrl(s),"_blank","noopener");break}
+    case"queueAgain":if(S.night.now){S.night.queue.push(S.night.now);save();renderQueue();toast("Added to Up next")}break;
+    case"pasteSave":{const id=parseYT($("#pasteLink").value);if(!id){toast("That doesn't look like a YouTube link");break}S.vids[S.night.now]={id,alts:[],src:"paste"};save();$("#novid").classList.add("hidden");playId(id);break}
+    case"searchAgain":playSong(S.night.now);break;
+    case"findYT":{const s=BYKEY[k];if(s){if(S.night.now===k)stopVideo();window.open(ytSearchUrl(s),"_blank","noopener")}break}
+    case"markDone":markPlayed(S.night.now);toast("Marked as played");break;
+    case"clearQueue":S.night.queue=[];save();renderQueue();break;
+    case"qPlay":{const kk=S.night.queue.splice(i,1)[0];save();renderQueue();playSong(kk);break}
+    case"qUp":{const q=S.night.queue;[q[i-1],q[i]]=[q[i],q[i-1]];save();renderQueue();break}
+    case"qDel":S.night.queue.splice(i,1);save();renderQueue();break;
+    case"play":showTab("spin");playSong(k);break;
+    case"queue":S.night.queue.push(k);save();renderQueue();toast("＋ Up next: "+BYKEY[k].t);break;
+    case"fav":if(S.favs[k])delete S.favs[k];else S.favs[k]=1;save();refreshRow(k);break;
+    case"more1":moreModal(k);break;
+    case"more":shown+=300;renderSongs();break;
+    case"addSong":{
+      const t=$("#nsT").value.trim(),ar=$("#nsA").value.trim(),y=parseInt($("#nsY").value)||0;
+      if(!t||!ar){toast("Add a title and an artist");break}
+      const kk=songKey(t,ar);if(BYKEY[kk]){toast("That song's already in the list");break}
+      const f=[...document.querySelectorAll("#nsTags input:checked")].map(x=>x.value).join(" ");
+      S.mine.push({t,a:ar,y,f});
+      const id=parseYT($("#nsL").value);if(id)S.vids[kk]={id,alts:[],src:"paste"};
+      save();buildSongs();["#nsT","#nsA","#nsY","#nsL"].forEach(s=>$(s).value="");renderSongs();renderSet();toast("Added "+t);break}
+    case"addSet":{const name=$("#nsetName").value.trim();if(!name){toast("Give the set a name");break}
+      S.mySets.push({id:"my"+Date.now().toString(36),name,em:$("#nsetEm").value.trim()||"🗂",keys:[]});save();$("#nsetName").value="";$("#nsetEm").value="";renderSongs();toast("Set created. Add songs with ⋯");break}
+    case"delSet":{const st=S.mySets.find(x=>x.id===b.dataset.id);if(!st||!confirm(`Delete the set “${st.name}”? The songs stay in the list.`))break;S.mySets=S.mySets.filter(x=>x!==st);if(S.set===st.id)S.set="sing";save();renderSongs();break}
+    case"useSet":S.set=b.dataset.id;save();showTab("spin");break;
+    case"delNight":if(confirm("Delete this night from History?")){S.archive=S.archive.filter(n=>n.id!==b.dataset.id);save();renderHist()}break;
+    case"saveKey":{const v=$("#ytKey").value.trim();if(v)localStorage.setItem("ff.ytKey",v);else localStorage.removeItem("ff.ytKey");$("#keyMsg").textContent=v?"Saved on this device":"Key removed";renderSettings();break}
+    case"testKey":{const v=$("#ytKey").value.trim();if(!v){$("#keyMsg").textContent="Paste a key first";break}localStorage.setItem("ff.ytKey",v);$("#keyMsg").textContent="Testing…";
+      try{const ids=await ytSearch(BYKEY[songKey("Mr. Brightside","The Killers")]||ALL[0]);$("#keyMsg").textContent=ids&&ids.length?"✅ It works":"Worked, but found nothing"}catch(err){$("#keyMsg").textContent="❌ "+err.message}renderSettings();break}
+    case"prefetch":prefetch();break;
+    case"export":exportBackup();break;
+    case"import":$("#importFile").click();break;
+  }
+});
+let prefetching=false;
+async function prefetch(){
+  if(prefetching)return;
+  if(!ytKey()){$("#prefetchMsg").textContent="Add an API key first.";return}
+  const todo=setSongs(S.set,S.singOnly).filter(s=>!vidOf(s.k));
+  if(!todo.length){$("#prefetchMsg").textContent="Every song in this set already has a video.";return}
+  const room=Math.max(0,100-useCount(0));
+  if(!room){$("#prefetchMsg").textContent="Today's free searches are used up. Try tomorrow.";return}
+  if(!confirm(`Find videos for ${Math.min(todo.length,room)} song${todo.length===1?"":"s"} in “${getSet(S.set).name}”? That uses ${Math.min(todo.length,room)} of today's ~100 free searches.`))return;
+  prefetching=true;let got=0;
+  for(const s of todo.slice(0,room)){
+    $("#prefetchMsg").textContent=`Searching ${got+1} of ${Math.min(todo.length,room)}…`;
+    try{if(await findVideo(s))got++}catch(err){$("#prefetchMsg").textContent="Stopped: "+err.message;prefetching=false;renderSettings();return}
+  }
+  prefetching=false;$("#prefetchMsg").textContent=`Found ${got} video${got===1?"":"s"}.`;renderSettings();
+}
+function exportBackup(){
+  const data={app:"floor-fillers",v:1,at:new Date().toISOString(),vids:S.vids,mine:S.mine,favs:S.favs,mySets:S.mySets,archive:S.archive};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
+  a.download="floor-fillers-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=="floor-fillers")throw 0;
+    Object.assign(S.vids,d.vids||{});Object.assign(S.favs,d.favs||{});
+    const mk=new Set(S.mine.map(m=>songKey(m.t,m.a)));for(const m of d.mine||[])if(!mk.has(songKey(m.t,m.a)))S.mine.push(m);
+    const ms=new Set(S.mySets.map(x=>x.id));for(const x of d.mySets||[])if(!ms.has(x.id))S.mySets.push(x);
+    const an=new Set(S.archive.map(x=>x.id));for(const x of d.archive||[])if(!an.has(x.id))S.archive.push(x);
+    S.archive.sort((a,b)=>a.started-b.started);
+    save();buildSongs();renderAll();toast("Backup restored");
+  }catch(err){toast("That isn't a Floor Fillers backup")}
+  e.target.value="";
+});
+$("#optSing").addEventListener("change",e=>{S.singOnly=e.target.checked;save();renderSet()});
+$("#optAuto").addEventListener("change",e=>{S.auto=e.target.checked;save()});
+$("#themeSel").addEventListener("change",e=>{S.theme=e.target.value;save();applyTheme()});
+let qT;$("#q").addEventListener("input",()=>{clearTimeout(qT);qT=setTimeout(()=>{shown=150;renderSongs()},120)});
+["#fSet","#fSing","#fFav"].forEach(s=>$(s).addEventListener("change",()=>{shown=150;renderSongs()}));
+document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea,select"))return;if(e.key==="Escape"&&document.body.classList.contains("tv"))document.body.classList.remove("tv");if(e.key===" "&&$("#tab-spin").offsetParent){e.preventDefault();spin()}});
+function applyTheme(){document.documentElement.dataset.theme=S.theme;const c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();document.querySelector('meta[name="theme-color"]').content=c||"#150a26"}
+
+function renderAll(){renderSet();renderNow();renderQueue();renderTonight();if(!$("#tab-songs").classList.contains("hidden"))renderSongs();if(!$("#tab-hist").classList.contains("hidden"))renderHist()}
+buildSongs();applyTheme();renderAll();
+// A reload mid-song shows the song again without autoplaying it
+if(S.night.now&&BYKEY[S.night.now]){const v=vidOf(S.night.now);if(!v)showNoVid("none");else{$("#playerBox").classList.add("hidden");$("#novid").classList.remove("hidden");$("#novid").innerHTML='<button class="pri" data-act="searchAgain">▶ Resume this song</button>'}}
+</script>
+<!--ARTIFACT-END-->
+<script>
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
