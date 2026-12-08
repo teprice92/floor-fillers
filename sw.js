@@ -1,7 +1,7 @@
 // Floor Fillers offline cache. Pages load network-first; everything else is
 // stale-while-revalidate. YouTube itself is never cached (it needs the internet anyway).
-const VERSION = "ff-v1";
-const SHELL = ["./", "index.html", "songs.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const VERSION = "ff-v2";
+const SHELL = ["./", "index.html", "songs.js", "app.js", "style.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
